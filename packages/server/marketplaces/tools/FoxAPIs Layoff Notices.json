@@ -1,0 +1,8 @@
+{
+    "name": "foxapis_warn_search",
+    "description": "Search US state layoff (WARN) notices held under an employer name. Returns up to 10 rows: the employer name as the state lists it, the notice date, the state and the link to the state's list. Covers some states only. No key needed; a daily search limit applies. No result does not mean no layoffs.",
+    "color": "linear-gradient(rgb(255,159,67), rgb(15,23,42))",
+    "iconSrc": "https://foxapis.com/brand/fox-head-square-512.png",
+    "schema": "[{\"id\":1,\"property\":\"company\",\"description\":\"Words from the company name, at least 3 letters, for example Axon Enterprise\",\"type\":\"string\",\"required\":true}]",
+    "func": "const fetch = require('node-fetch');\nconst failed = (why) => 'FoxAPIs lookup failed (' + why + '). The search was not run. This is not a result for the company.';\nconst res = await fetch('https://foxapis.com/mcp/free', {\n\tmethod: 'POST',\n\theaders: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },\n\tbody: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_layoff_notices', arguments: { company: $company } } })\n});\nif (!res.ok) { return failed('HTTP ' + res.status); }\nconst text = await res.text();\nlet body;\ntry {\n\tconst json = text.trim().startsWith('{') ? text : text.split('\\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5)).join('');\n\tbody = JSON.parse(json);\n} catch (e) { return failed('unreadable answer'); }\nif (body.error) { return failed(body.error.message || 'error'); }\nconst parts = (body.result && body.result.content) || [];\nreturn parts.map((c) => c.text || '').join('\\n') || 'No answer text returned.';"
+}
